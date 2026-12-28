@@ -11,7 +11,7 @@ proceduralmente.
 
 ▶ **Gioca ora:** https://sciascillo.github.io/akiba-brawlers-solid/
 
-## Cosa c'è nella v1.2.0 — Akihabara vera OpenStreetMap vestita
+## Cosa c'è nella v1.2.1 — Akihabara vera OpenStreetMap vestita
 
 - **Stage unico: Akihabara vera** — scheletro 3D OpenStreetMap fornito da
   Francesco (impronte e altezze reali dei palazzi, strade e ferrovia,

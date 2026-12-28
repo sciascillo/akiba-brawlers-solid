@@ -13,7 +13,7 @@ kept=[]
 for idx,m in faces:
     if m=='base': continue
     cx=sum(verts[i][0] for i in idx)/3; cy=sum(verts[i][1] for i in idx)/3
-    if math.hypot(cx,cy)<=175 and cy>=-35: kept.append((idx,m))  # mostly north of the crossing, camera looks north
+    if math.hypot(cx,cy)<=175 and all(verts[i][1]>=-35 for i in idx): kept.append((idx,m))  # no partial slabs at the south cut
 used=sorted({i for idx,m in kept for i in idx})
 remap={old:n+1 for n,old in enumerate(used)}
 with open(out_obj,'w') as f:

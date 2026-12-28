@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/* Akiba Brawlers Solid v1.2.0
+/* Akiba Brawlers Solid v1.2.1
    Prototipo picchiaduro con modelli 3D reali (Three.js / WebGL):
    stage Akihabara costruito in scena e lottatori low-poly animati
    proceduralmente. Nessuna sprite, nessun video di sfondo. */
@@ -261,7 +261,7 @@ async function loadOSMCity() {
     if (line.startsWith('v ')) {
       const p = line.split(/\s+/);
       // OBJ: x est, y nord, z su (metri) -> Three: x est, y su, z verso camera
-      verts.push([parseFloat(p[1]) * 0.15, parseFloat(p[3]) * 0.105, -parseFloat(p[2]) * 0.15]);
+      verts.push([parseFloat(p[1]) * 0.15, parseFloat(p[3]) * 0.12, -parseFloat(p[2]) * 0.15]);
     } else if (line.startsWith('usemtl ')) {
       mat = line.split(/\s+/)[1];
     } else if (line.startsWith('f ') && buckets[mat]) {
@@ -284,7 +284,7 @@ async function loadOSMCity() {
     mesh.receiveShadow = name !== 'building';
     city.add(mesh);
   }
-  city.position.set(0, 0, -13);
+  city.position.set(0, -0.06, -16);
   stage.add(city);
   window.__solidCity = { faces: Object.values(buckets).reduce((a, b) => a + b.length / 9, 0) };
   return city;
@@ -341,16 +341,22 @@ function buildStage() {
   stage.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.09, fog: false })));
 
   // città vera OSM vestita
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(70, 46),
+    new THREE.MeshStandardMaterial({ color: 0x232733, roughness: 0.8 }));
+  apron.rotation.x = -Math.PI / 2;
+  apron.position.set(0, -0.03, -22);
+  apron.receiveShadow = true;
+  stage.add(apron);
   loadOSMCity().catch((e) => console.error(e));
 
   // decal dettagliati sulle facciate verso la strada
-  decalPlane('billboard-idol.jpg', 3.4, 1.96, -5.6, 6.4, -15.5, 0.18);
-  decalPlane('billboard-anime.jpg', 3.2, 2.1, -5.7, 4.1, -15.4, 0.18);
-  decalPlane('crt-stack.jpg', 1.9, 2.74, -1.9, 4.6, -16.2, 0.05);
-  decalPlane('club-akiba.jpg', 3.5, 1.03, -5.5, 2.35, -15.3, 0.18);
-  decalPlane('billboard-globe.jpg', 3.0, 2.1, 2.2, 6.6, -16.4, -0.08);
-  decalPlane('maid-cafe.jpg', 1.5, 1.43, 5.4, 3.4, -15.6, -0.2);
-  decalPlane('game-sign.jpg', 2.2, 1.18, 6.2, 2.2, -15.2, -0.22);
+  decalPlane('billboard-idol.jpg', 3.2, 1.85, -5.4, 5.5, -14.6, 0.18);
+  decalPlane('billboard-anime.jpg', 3.0, 1.98, -5.5, 3.55, -14.5, 0.18);
+  decalPlane('crt-stack.jpg', 1.7, 2.45, -2.0, 3.9, -15.2, 0.05);
+  decalPlane('club-akiba.jpg', 3.3, 0.97, -5.4, 2.05, -14.4, 0.18);
+  decalPlane('billboard-globe.jpg', 2.8, 1.96, 2.3, 5.7, -15.4, -0.08);
+  decalPlane('maid-cafe.jpg', 1.4, 1.33, 5.5, 3.1, -14.8, -0.2);
+  decalPlane('game-sign.jpg', 2.1, 1.13, 6.3, 2.0, -14.5, -0.22);
 
   // insegne neon verticali ai lati dell'avenue
   const signs = [
@@ -372,12 +378,12 @@ function buildStage() {
 
   // ponte ferroviario + treno Yamanote animato dietro i lottatori
   const steel = mat(0x3f6b4a, { metalness: 0.45, roughness: 0.45 });
-  stage.add(box(56, 0.35, 2.4, steel, 0, 4.35, -19));
-  stage.add(box(56, 0.45, 0.14, steel, 0, 4.85, -17.9));
-  stage.add(box(56, 0.45, 0.14, steel, 0, 4.85, -20.1));
-  for (const x of [-15, -9, -3, 3, 9, 15]) {
-    stage.add(box(0.5, 4.35, 0.5, steel, x, 2.17, -18.2));
-    stage.add(box(0.5, 4.35, 0.5, steel, x, 2.17, -19.8));
+  stage.add(box(64, 0.35, 2.4, steel, 0, 6.1, -25));
+  stage.add(box(64, 0.45, 0.14, steel, 0, 6.6, -23.9));
+  stage.add(box(64, 0.45, 0.14, steel, 0, 6.6, -26.1));
+  for (const x of [-18, -12, 12, 18]) {
+    stage.add(box(0.5, 6.1, 0.5, steel, x, 3.05, -24.2));
+    stage.add(box(0.5, 6.1, 0.5, steel, x, 3.05, -25.8));
   }
   const makeTrain = (z, dir) => {
     const t = new THREE.Group();
@@ -395,12 +401,12 @@ function buildStage() {
         t.add(win);
       }
     }
-    t.position.set(dir > 0 ? -34 : 34, 5.35, z);
+    t.position.set(dir > 0 ? -38 : 38, 7.1, z);
     stage.add(t);
     return t;
   };
-  train = makeTrain(-18.45, 1);
-  train2 = makeTrain(-19.6, -1);
+  train = makeTrain(-24.45, 1);
+  train2 = makeTrain(-25.6, -1);
 
   // lampioni ai bordi, niente centrale
   for (const x of [-8.5, 8.5]) {
@@ -1307,7 +1313,7 @@ makeDemo();
 setScreen('title');
 $('loading').classList.add('hidden');
 window.__solidReady = true;
-window.__solid = { game, CHARACTERS, startMatch, version: '1.2.0' };
+window.__solid = { game, CHARACTERS, startMatch, version: '1.2.1' };
 
 const clock = new THREE.Clock();
 let elapsed = 0;

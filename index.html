@@ -9,7 +9,7 @@
 <meta property="og:description" content="Prototipo picchiaduro 3D nel browser con Three.js.">
 <meta property="og:image" content="assets/logo-solid.png">
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="src/style.css?v=1.2.0">
+<link rel="stylesheet" href="src/style.css?v=1.2.1">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -41,7 +41,7 @@
     <p class="tagline">Prototipo 3D reale · Three.js · Akihabara</p>
     <button id="start-btn" class="big-btn" type="button">▶ INIZIA</button>
     <p class="controls-hint">A/D muoviti · W salta · S parata · J pugno · K calcio · L speciale</p>
-    <p class="version">Città: © OpenStreetMap contributors (ODbL) · v1.2.0 · VS CPU · Akihabara vera OpenStreetMap</p>
+    <p class="version">Città: © OpenStreetMap contributors (ODbL) · v1.2.1 · VS CPU · Akihabara vera OpenStreetMap</p>
   </section>
 
   <section id="select-screen" class="panel hidden">
@@ -84,6 +84,6 @@ window.addEventListener('error', function(e){
   if(el && !window.__solidReady){ el.classList.remove('hidden'); el.textContent='Errore di caricamento 3D. Controlla la connessione e ricarica la pagina.'; }
 });
 </script>
-<script type="module" src="src/main.js?v=1.2.0"></script>
+<script type="module" src="src/main.js?v=1.2.1"></script>
 </body>
 </html>
