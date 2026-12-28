@@ -11,19 +11,27 @@ proceduralmente.
 
 ▶ **Gioca ora:** https://sciascillo.github.io/akiba-brawlers-solid/
 
-## Cosa c'è nella v1.0.1
+## Cosa c'è nella v1.1.0 — asset ricreati da zero
 
-- **Stage unico: Akihabara 3D** — palazzi con finestre illuminate, insegne
-  neon (AKIBA, GAME, RAMEN, MAID CAFE, RETRO, SOLID, アニメ, 電気街),
-  ponte ferroviario con treni Yamanote animati in entrambe le direzioni,
-  maid NPC che salutano sul marciapiede, distributori luminosi, lampioni,
-  strisce pedonali e riflessi neon sull'asfalto.
-- **3 lottatori 3D stilizzati** — sciascillo (giacca blu, occhiali),
-  Bass (capelli lunghi, maglia verde), Zechs (calvo, barba, occhiali) —
+- **Stage unico: Akihabara 3D ricreata dal livello originale** — cielo al
+  tramonto viola/arancio, palazzo d'angolo rosso con cartelloni anime
+  originali, **due CRT giganti impilati** che cambiano canale, insegne
+  CLUB AKIBA / AKIBA / GAME / MAID CAFE / RADIO / ELECTRONICS, vetrine con
+  tende, fila di distributori gacha, scatole di cartone, bicicletta,
+  bancarella con lanterne, pali della luce con fili, ponte ferroviario con
+  treni Yamanote animati, 6 maid NPC (3 per lato, capelli colorati,
+  cartelli MAID CAFE) che salutano sul marciapiede.
+- **5 lottatori 3D ricreati dalle sprite** — sciascillo (blazer blu aperto,
+  t-shirt bianca, guanti senza dita), Bass (capelli lunghi, maglia verde col
+  logo, fasce bianche), Zechs (calvo, barba, maglia stampata, guanti rossi,
+  stivali), Momo Gunplagirl (treccia arancione, grembiule verde,
+  tatuaggi), L'Enigmimmo (tuta e maschera nere, occhi/ghigno bianchi) —
   con idle/respiro, camminata, salto, parata, pugno, calcio, reazione ai
   colpi e caduta K.O. animati a codice.
 - **Speciali 3D** — sciascillo: *Restauro del retrogame* (cartuccia),
-  Bass: *Testa di Emil*, Zechs: *La cometa rossa* (testa Zaku).
+  Bass: *Testa di Emil*, Zechs: *La cometa rossa* (testa Zaku),
+  Momo: *Renault FT* (carro in miniatura lento), Enigmimmo:
+  *Lettera Minatoria* (busta che confonde i comandi per 3 secondi).
 - **VS CPU** leggibile (decisioni a intervalli, parate, speciali a
   distanza), round al meglio dei 3, timer, barre vita/energia, annunci
   ROUND / FIGHT / K.O., scintille d'impatto e camera che segue il duello.
@@ -49,4 +57,4 @@ proceduralmente.
   (import map). Nessuna build.
 - Logo ufficiale in `assets/logo-solid.png`.
 - Progetto separato da Akiba Brawlers (2D) e Akiba Brawlers Alpha (Phaser):
-  qui si sperimenta il 3D vero, un livello e tre lottatori alla volta.
+  qui si sperimenta il 3D vero: asset ricreati da zero ispirandosi al livello Akihabara e a tutte le sprite del gioco originale, senza copiarle.

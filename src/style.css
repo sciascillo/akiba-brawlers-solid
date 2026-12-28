@@ -16,11 +16,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#fff;fon
 .controls-hint{margin:2px 0 0;font:700 14px Arial,sans-serif;color:#e8f6ff;text-shadow:0 2px 6px #000}
 .version{margin:0;font:700 12px Arial,sans-serif;letter-spacing:.2em;color:#9fb7d8}
 h1{margin:0;font-size:clamp(30px,6vw,58px);font-style:italic;letter-spacing:.02em;text-shadow:3px 3px 0 #c40018,-2px -2px 0 #087ea8,0 8px 24px #000}
-#cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:980px}
-.card{cursor:pointer;width:250px;padding:18px 16px 16px;border:3px solid rgba(255,255,255,.75);border-radius:18px;color:#fff;text-align:left;background:linear-gradient(165deg,var(--c1),#0a1028 72%);box-shadow:0 16px 36px rgba(0,0,0,.55);transform:skewX(-3deg);transition:transform .15s,border-color .15s}
+#cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:980px}
+.card{cursor:pointer;width:196px;padding:18px 16px 16px;border:3px solid rgba(255,255,255,.75);border-radius:18px;color:#fff;text-align:left;background:linear-gradient(165deg,var(--c1),#0a1028 72%);box-shadow:0 16px 36px rgba(0,0,0,.55);transform:skewX(-3deg);transition:transform .15s,border-color .15s}
 .card:hover,.card:focus-visible{transform:skewX(-3deg) translateY(-6px) scale(1.03);border-color:#fff;outline:none}
 .card .face{font-size:52px;line-height:1;text-shadow:0 5px 14px #000}
-.card h2{margin:8px 0 4px;font-size:30px;font-style:italic}
+.card h2{margin:8px 0 4px;font-size:24px;font-style:italic}
 .card p{margin:4px 0;font:600 14px/1.45 Arial,sans-serif;color:#eaf7ff}
 .card .special{color:#ffe27a;font-weight:800}
 .card .stats{margin-top:10px;font:800 12px Arial,sans-serif;letter-spacing:.08em;color:#bfe9ff}
