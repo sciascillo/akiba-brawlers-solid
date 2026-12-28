@@ -11,7 +11,7 @@ proceduralmente.
 
 ▶ **Gioca ora:** https://sciascillo.github.io/akiba-brawlers-solid/
 
-## Cosa c'è nella v1.1.0 — asset ricreati da zero
+## Cosa c'è nella v1.1.1 — asset ricreati da zero
 
 - **Stage unico: Akihabara 3D ricreata dal livello originale** — cielo al
   tramonto viola/arancio, palazzo d'angolo rosso con cartelloni anime

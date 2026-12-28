@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/* Akiba Brawlers Solid v1.1.0
+/* Akiba Brawlers Solid v1.1.1
    Prototipo picchiaduro con modelli 3D reali (Three.js / WebGL):
    stage Akihabara costruito in scena e lottatori low-poly animati
    proceduralmente. Nessuna sprite, nessun video di sfondo. */
@@ -1053,8 +1053,11 @@ class Fighter {
     const dir = Math.sign(this.x - fromX) || 1;
     this.x = clamp(this.x + dir * (blocked ? 0.22 : 0.42), -BOUND, BOUND);
     if (!blocked) {
-      this.hitT = 0.34;
-      this.attack = null;
+      const armored = this.attack && this.attack.type === 'special' && !this.attack.hitDone;
+      if (!armored) {
+        this.hitT = 0.34;
+        this.attack = null;
+      }
       if (this.hp <= 0) { this.dead = true; this.deadT = 0; }
     }
     spawnSparks(this.x - dir * 0.3, 1.45 + this.y, blocked ? 0x38d6ff : 0xffd83d, blocked ? 10 : 18);
@@ -1142,7 +1145,7 @@ class Fighter {
     const flash = this.flashT > 0;
     m.mats.forEach((mm) => {
       if (mm.emissive) {
-        if (flash) { mm.emissive.setHex(0xff2222); mm.emissiveIntensity = 0.75; }
+        if (flash) { mm.emissive.setHex(0xff2222); mm.emissiveIntensity = 0.38; }
         else if (mm === m.accentMat) { mm.emissive.setHex(this.cfg.colors.accent); mm.emissiveIntensity = 0.55; }
         else { mm.emissiveIntensity = 0; }
       }
@@ -1342,7 +1345,7 @@ function cpuInput(dt) {
   if (cpu.aiBlockT > 0) { inp.block = true; return inp; }
 
   if (cpu.aiT <= 0) {
-    cpu.aiT = 0.22 + Math.random() * 0.22;
+    cpu.aiT = 0.34 + Math.random() * 0.3;
     const r = Math.random();
     if (dist > 3.4) {
       cpu.aiMove = toward;
@@ -1485,7 +1488,7 @@ makeDemo();
 setScreen('title');
 $('loading').classList.add('hidden');
 window.__solidReady = true;
-window.__solid = { game, CHARACTERS, startMatch, version: '1.1.0' };
+window.__solid = { game, CHARACTERS, startMatch, version: '1.1.1' };
 
 const clock = new THREE.Clock();
 let elapsed = 0;
@@ -1520,8 +1523,8 @@ function animate() {
       demoB.update(dt, idle, demoA, false);
     }
     const a = Math.sin(elapsed * 0.16) * 0.34;
-    camera.position.set(Math.sin(a) * 10.5, 3.1 + Math.sin(elapsed * 0.4) * 0.25, Math.cos(a) * 10.5);
-    camera.lookAt(0, 1.45, -0.6);
+    camera.position.set(Math.sin(a) * 12.6, 3.9 + Math.sin(elapsed * 0.4) * 0.25, Math.cos(a) * 12.6);
+    camera.lookAt(0, 2.35, -0.8);
   } else if (game.p1 && game.p2) {
     game.phaseT += dt;
     if (game.phase === 'intro') {
@@ -1575,14 +1578,14 @@ function animate() {
     // camera da picchiaduro: segue il centro, leggera prospettiva 3D
     const mid = clamp((game.p1.x + game.p2.x) / 2, -3.4, 3.4);
     const dist = Math.abs(game.p2.x - game.p1.x);
-    const targetZ = clamp(9.2 + dist * 0.42, 9.6, 13.2);
+    const targetZ = clamp(10.0 + dist * 0.42, 10.4, 14.0);
     shake = Math.max(0, shake - dt * 0.55);
     const shX = (Math.random() - 0.5) * shake;
     const shY = (Math.random() - 0.5) * shake;
     camera.position.x = lerp(camera.position.x, mid * 0.62 + shX, 0.08);
-    camera.position.y = lerp(camera.position.y, 3.05 + shY, 0.08);
+    camera.position.y = lerp(camera.position.y, 3.45 + shY, 0.08);
     camera.position.z = lerp(camera.position.z, targetZ, 0.06);
-    camera.lookAt(mid * 0.78, 1.4, 0);
+    camera.lookAt(mid * 0.78, 1.75, 0);
   }
 
   updateParticles(dt);
