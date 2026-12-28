@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Akiba Brawlers Solid</title>
+<meta name="description" content="Prototipo picchiaduro 3D nel browser con Three.js.">
+<meta property="og:title" content="Akiba Brawlers Solid">
+<meta property="og:description" content="Prototipo picchiaduro 3D nel browser con Three.js.">
+<meta property="og:image" content="assets/logo-solid.png">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="src/style.css?v=1.0.0">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<main id="app">
+  <canvas id="game" aria-label="Akiba Brawlers Solid, picchiaduro 3D"></canvas>
+
+  <section id="hud" class="hidden" aria-live="polite">
+    <div class="fighter-hud left">
+      <div class="name-row"><span id="name-p1">sciascillo</span><span id="wins-p1" class="wins"></span></div>
+      <div class="bar health"><div id="hp-p1"></div></div>
+      <div class="bar energy"><div id="en-p1"></div></div>
+    </div>
+    <div id="timer">99</div>
+    <div class="fighter-hud right">
+      <div class="name-row"><span id="wins-p2" class="wins"></span><span id="name-p2">CPU</span></div>
+      <div class="bar health"><div id="hp-p2"></div></div>
+      <div class="bar energy"><div id="en-p2"></div></div>
+    </div>
+    <div id="stage-label">AKIHABARA · 3D</div>
+  </section>
+
+  <div id="announce" class="hidden"></div>
+  <div id="hit-label" class="hidden"></div>
+
+  <section id="title-screen" class="panel">
+    <img class="logo" src="assets/logo-solid.png" alt="Akiba Brawlers Solid">
+    <p class="tagline">Prototipo 3D reale · Three.js · Akihabara</p>
+    <button id="start-btn" class="big-btn" type="button">▶ INIZIA</button>
+    <p class="controls-hint">A/D muoviti · W salta · S parata · J pugno · K calcio · L speciale</p>
+    <p class="version">v1.0.0 · VS CPU</p>
+  </section>
+
+  <section id="select-screen" class="panel hidden">
+    <h1>SCEGLI IL LOTTATORE</h1>
+    <p class="subtitle">Un livello: Akihabara. Tre lottatori, modelli 3D stilizzati.</p>
+    <div id="cards"></div>
+    <button id="back-btn" class="ghost-btn" type="button">← Titolo</button>
+  </section>
+
+  <section id="end-screen" class="panel hidden">
+    <img class="logo small" src="assets/logo-solid.png" alt="">
+    <h1 id="end-title">VINCE!</h1>
+    <p id="end-text"></p>
+    <div class="end-actions">
+      <button id="rematch-btn" class="big-btn" type="button">↻ RIVINCITA</button>
+      <button id="change-btn" class="ghost-btn" type="button">Cambia lottatore</button>
+    </div>
+  </section>
+
+  <nav id="touch" class="hidden" aria-label="Comandi touch">
+    <div class="touch-left">
+      <button data-key="left" type="button" aria-label="Sinistra">◀</button>
+      <button data-key="right" type="button" aria-label="Destra">▶</button>
+      <button data-key="jump" type="button" aria-label="Salto">▲</button>
+      <button data-key="block" type="button" aria-label="Parata">▼</button>
+    </div>
+    <div class="touch-right">
+      <button data-key="punch" type="button">PUGNO</button>
+      <button data-key="kick" type="button">CALCIO</button>
+      <button data-key="special" type="button">SPECIALE</button>
+    </div>
+  </nav>
+
+  <div id="loading">Caricamento Akihabara 3D…</div>
+  <div id="error" class="hidden"></div>
+</main>
+<script>
+window.addEventListener('error', function(e){
+  var el=document.getElementById('error');
+  if(el && !window.__solidReady){ el.classList.remove('hidden'); el.textContent='Errore di caricamento 3D. Controlla la connessione e ricarica la pagina.'; }
+});
+</script>
+<script type="module" src="src/main.js?v=1.0.0"></script>
+</body>
+</html>
