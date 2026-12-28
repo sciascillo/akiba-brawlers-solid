@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/* Akiba Brawlers Solid v1.0.0
+/* Akiba Brawlers Solid v1.0.1
    Prototipo picchiaduro con modelli 3D reali (Three.js / WebGL):
    stage Akihabara costruito in scena e lottatori low-poly animati
    proceduralmente. Nessuna sprite, nessun video di sfondo. */
@@ -263,7 +263,7 @@ function buildStage() {
     glass.position.set(x, 1.08, -2.56);
     stage.add(glass);
   });
-  for (let x = -12; x <= 12; x += 6) {
+  for (const x of [-12, -6.5, 6.5, 12]) { // niente lampione centrale davanti ai lottatori
     stage.add(box(0.09, 3.4, 0.09, steel, x, 1.7, 3.15));
     const lamp = sphere(0.17, new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), x, 3.48, 3.15);
     lamp.castShadow = false;
@@ -1010,7 +1010,7 @@ makeDemo();
 setScreen('title');
 $('loading').classList.add('hidden');
 window.__solidReady = true;
-window.__solid = { game, CHARACTERS, startMatch, version: '1.0.0' };
+window.__solid = { game, CHARACTERS, startMatch, version: '1.0.1' };
 
 const clock = new THREE.Clock();
 let elapsed = 0;

@@ -11,7 +11,7 @@ proceduralmente.
 
 ▶ **Gioca ora:** https://sciascillo.github.io/akiba-brawlers-solid/
 
-## Cosa c'è nella v1.0.0
+## Cosa c'è nella v1.0.1
 
 - **Stage unico: Akihabara 3D** — palazzi con finestre illuminate, insegne
   neon (AKIBA, GAME, RAMEN, MAID CAFE, RETRO, SOLID, アニメ, 電気街),
