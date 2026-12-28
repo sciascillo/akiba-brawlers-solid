@@ -1,3 +1,11 @@
+# Akiba Brawlers Solid
+
+> [!WARNING]
+> **DEPRECATO / DEPRECATED — progetto chiuso il 28 dicembre 2026.**
+> Questo esperimento 3D è stato accantonato e non verrà più aggiornato.
+> La repository è archiviata in sola lettura.
+> This 3D experiment is discontinued and archived read-only.
+
 <p align="center">
   <img src="assets/logo-solid.png" alt="Akiba Brawlers Solid" width="520">
 </p>
