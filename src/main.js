@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/* Akiba Brawlers Solid v1.1.1
+/* Akiba Brawlers Solid v1.2.0
    Prototipo picchiaduro con modelli 3D reali (Three.js / WebGL):
    stage Akihabara costruito in scena e lottatori low-poly animati
    proceduralmente. Nessuna sprite, nessun video di sfondo. */
@@ -181,253 +181,146 @@ let train, train2;
 const maids = [];
 const blinkingSigns = [];
 
-/* Asset stage ricreati da zero ispirandosi al livello Akihabara originale:
-   palazzo d'angolo rosso, due CRT giganti, cartelloni anime originali,
-   negozi, gacha, bici, scatole, bancarella, pali e fili. */
-const crtScreens = [];
-function billboardTexture(hueA, hueB, label) {
-  return canvasTexture(512, 320, (g, w, h) => {
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, hueA); grad.addColorStop(1, hueB);
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    // personaggi anime astratti originali: sagome, capelli, occhi
-    const girl = (cx, hair, dress) => {
-      g.fillStyle = hair;
-      g.beginPath(); g.ellipse(cx, 128, 74, 96, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffd9b8';
-      g.beginPath(); g.ellipse(cx, 138, 52, 62, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = hair;
-      g.beginPath(); g.ellipse(cx, 92, 58, 40, 0, Math.PI, Math.PI * 2); g.fill();
-      g.fillStyle = '#22223a';
-      g.beginPath(); g.ellipse(cx - 20, 140, 7, 13, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(cx + 20, 140, 7, 13, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#b84a5e'; g.lineWidth = 5;
-      g.beginPath(); g.arc(cx, 168, 14, 0.25, Math.PI - 0.25); g.stroke();
-      g.fillStyle = dress;
-      g.beginPath(); g.moveTo(cx - 58, h); g.lineTo(cx - 30, 212); g.lineTo(cx + 30, 212); g.lineTo(cx + 58, h); g.closePath(); g.fill();
-      g.fillStyle = '#ffffff'; g.fillRect(cx - 26, 212, 52, 16);
-    };
-    girl(140, '#2e4a8f', '#e84a6e');
-    girl(368, '#8f4a1e', '#3a7bd5');
-    g.fillStyle = 'rgba(255,255,255,.94)';
-    g.font = '900 44px Arial'; g.textAlign = 'center';
-    g.shadowColor = '#000'; g.shadowBlur = 10;
-    g.fillText(label, w / 2, 52);
-    g.shadowBlur = 0;
-    for (let i = 0; i < 26; i++) {
-      g.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.6})`;
-      g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2.4, 0, Math.PI * 2); g.fill();
-    }
+/* Stage Akihabara: scheletro vero OpenStreetMap (impronte/altezze reali,
+   ODbL) vestito con facciate shader, neon e decal dettagliati ricavati
+   dallo sfondo generato approvato come riferimento di qualità. */
+function facadeMaterial() {
+  return new THREE.ShaderMaterial({
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]),
+    vertexShader: `
+      #include <fog_pars_vertex>
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        vec4 mvPosition = viewMatrix * wp;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      uniform float uTime;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec3 n = normalize(vNormal);
+        // tinta palazzo per isolato
+        vec2 block = floor(vWorld.xz * 0.22);
+        float bh = hash(block);
+        vec3 palette[5];
+        palette[0] = vec3(0.36, 0.30, 0.34);
+        palette[1] = vec3(0.42, 0.32, 0.28);
+        palette[2] = vec3(0.28, 0.32, 0.42);
+        palette[3] = vec3(0.40, 0.36, 0.30);
+        palette[4] = vec3(0.33, 0.27, 0.38);
+        vec3 base = palette[int(bh * 5.0) % 5];
+        // luce tramonto direzionale + ambiente viola
+        float diff = max(dot(n, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
+        vec3 col = base * (0.42 + 0.75 * diff);
+        col += vec3(0.10, 0.06, 0.16) * (1.0 - diff);
+        if (n.y > 0.72) {
+          col = base * 0.55 + vec3(0.05, 0.04, 0.08); // tetti
+        } else {
+          // finestre: griglia sulla faccia dominante
+          float u = abs(n.x) > abs(n.z) ? vWorld.z : vWorld.x;
+          vec2 cell = vec2(floor(u / 0.52), floor(vWorld.y / 0.64));
+          vec2 f = vec2(fract(u / 0.52), fract(vWorld.y / 0.64));
+          float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.28, f.y) * step(f.y, 0.82);
+          float lit = step(0.45, hash(cell + block * 17.0));
+          float warm = step(0.35, hash(cell * 3.1 + block));
+          vec3 winCol = mix(vec3(0.55, 0.85, 1.0), vec3(1.0, 0.78, 0.45), warm);
+          col = mix(col, vec3(0.05, 0.07, 0.12), win * 0.85);
+          col += winCol * win * lit * 1.15;
+          // piano terra: vetrine luminose
+          float shop = smoothstep(1.35, 0.9, vWorld.y) * step(0.25, hash(vec2(floor(u / 1.4), block.x + block.y)));
+          vec3 shopCol = mix(vec3(1.0, 0.62, 0.30), vec3(0.35, 0.85, 1.0), hash(block * 7.0));
+          col += shopCol * shop * 0.55;
+          // bordo neon casuale in alto ad alcuni palazzi
+          float neonBand = step(0.93, fract(vWorld.y / 3.2)) * step(0.72, bh);
+          col += vec3(1.0, 0.25, 0.55) * neonBand * 0.8;
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+      }`,
   });
 }
-function shopWindowTexture(warmth) {
-  return canvasTexture(256, 256, (g, w, h) => {
-    g.fillStyle = warmth; g.fillRect(0, 0, w, h);
-    for (let shelf = 0; shelf < 4; shelf++) {
-      const y = 42 + shelf * 54;
-      g.fillStyle = 'rgba(60,36,18,.85)'; g.fillRect(14, y + 34, w - 28, 7);
-      for (let i = 0; i < 7; i++) {
-        g.fillStyle = ['#e84a6e', '#3a7bd5', '#51c878', '#e8b13c', '#9b5de5', '#f2f2ee'][Math.floor(Math.random() * 6)];
-        g.fillRect(20 + i * 32, y + Math.random() * 8, 24, 34 - Math.random() * 8);
-      }
+const facadeMat = facadeMaterial();
+
+async function loadOSMCity() {
+  const res = await fetch('assets/akihabara-osm.obj');
+  if (!res.ok) throw new Error('OBJ non caricato: ' + res.status);
+  const text = await res.text();
+  const verts = [];
+  const buckets = { building: [], road: [], railway: [] };
+  let mat = 'building';
+  for (const line of text.split('\n')) {
+    if (line.startsWith('v ')) {
+      const p = line.split(/\s+/);
+      // OBJ: x est, y nord, z su (metri) -> Three: x est, y su, z verso camera
+      verts.push([parseFloat(p[1]) * 0.15, parseFloat(p[3]) * 0.105, -parseFloat(p[2]) * 0.15]);
+    } else if (line.startsWith('usemtl ')) {
+      mat = line.split(/\s+/)[1];
+    } else if (line.startsWith('f ') && buckets[mat]) {
+      const idx = line.split(/\s+/).slice(1, 4).map((t) => parseInt(t.split('/')[0], 10) - 1);
+      for (const i of idx) buckets[mat].push(...verts[i]);
     }
-    g.fillStyle = 'rgba(255,255,255,.16)';
-    g.beginPath(); g.moveTo(0, h); g.lineTo(110, 0); g.lineTo(180, 0); g.lineTo(70, h); g.closePath(); g.fill();
-  });
+  }
+  const city = new THREE.Group();
+  const mats = {
+    building: facadeMat,
+    road: new THREE.MeshStandardMaterial({ color: 0x2c303c, roughness: 0.55, metalness: 0.1 }),
+    railway: new THREE.MeshStandardMaterial({ color: 0x3f6b4a, roughness: 0.5, metalness: 0.45 }),
+  };
+  for (const [name, arr] of Object.entries(buckets)) {
+    if (!arr.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mats[name]);
+    mesh.receiveShadow = name !== 'building';
+    city.add(mesh);
+  }
+  city.position.set(0, 0, -13);
+  stage.add(city);
+  window.__solidCity = { faces: Object.values(buckets).reduce((a, b) => a + b.length / 9, 0) };
+  return city;
 }
-function makeCRT(w = 1.9, h = 1.45) {
-  const g = new THREE.Group();
-  g.add(box(w, h, 0.55, mat(0x23262e, { roughness: 0.5 }), 0, 0, 0));
-  const screenMat = new THREE.MeshBasicMaterial({ color: 0xbfe3ea });
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.34, h - 0.34), screenMat);
-  screen.position.z = 0.29;
-  g.add(screen);
-  // riflesso curvo dello schermo
-  const shine = new THREE.Mesh(
-    new THREE.PlaneGeometry(w - 0.5, 0.3),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28 })
+
+function decalPlane(file, w, h, x, y, z, ry = 0) {
+  const tex = new THREE.TextureLoader().load('assets/decals/' + file);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex })
   );
-  shine.position.set(-0.12, 0.32, 0.3); shine.rotation.z = -0.12;
-  g.add(shine);
-  crtScreens.push(screenMat);
-  return g;
-}
-function makeGacha(color) {
-  const g = new THREE.Group();
-  g.add(box(0.52, 0.62, 0.5, mat(0xe8e4da), 0, 0.55, 0));
-  const globe = sphere(0.27, new THREE.MeshStandardMaterial({ color: 0xcfeaf2, transparent: true, opacity: 0.55, roughness: 0.15 }), 0, 1.08, 0);
-  g.add(globe);
-  for (let i = 0; i < 9; i++) {
-    g.add(sphere(0.075, mat([0xe84a6e, 0x3a7bd5, 0xe8b13c, 0x51c878][i % 4]),
-      (Math.random() - 0.5) * 0.3, 0.94 + Math.random() * 0.24, (Math.random() - 0.5) * 0.3));
-  }
-  g.add(box(0.4, 0.16, 0.04, mat(color, { emissive: color, emissiveIntensity: 0.35 }), 0, 0.72, 0.27));
-  g.add(sphere(0.07, mat(0x333a48, { metalness: 0.6, roughness: 0.3 }), 0, 0.48, 0.27));
-  g.add(box(0.3, 0.2, 0.04, mat(0x22262e), 0, 0.24, 0.27));
-  return g;
-}
-function makeBicycle() {
-  const g = new THREE.Group();
-  const frame = mat(0xb83a4a, { metalness: 0.5, roughness: 0.35 });
-  const tyre = mat(0x1a1c22);
-  [-0.52, 0.52].forEach((x) => {
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 10, 32), tyre);
-    wheel.position.set(x, 0.34, 0); wheel.castShadow = true; g.add(wheel);
-    for (let i = 0; i < 3; i++) {
-      const spoke = box(0.64, 0.018, 0.018, mat(0xb8c2d0, { metalness: 0.7 }), x, 0.34, 0);
-      spoke.rotation.z = i * Math.PI / 3; g.add(spoke);
-    }
-  });
-  const tube = (x1, y1, x2, y2) => {
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, len, 8), frame);
-    m.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0);
-    m.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2;
-    g.add(m);
-  };
-  tube(-0.52, 0.34, -0.08, 0.82); tube(-0.08, 0.82, 0.42, 0.86);
-  tube(0.42, 0.86, 0.52, 0.34); tube(-0.52, 0.34, 0.02, 0.36);
-  tube(0.02, 0.36, 0.42, 0.86); tube(0.02, 0.36, -0.08, 0.82);
-  g.add(box(0.3, 0.06, 0.16, mat(0x2a2018), -0.12, 0.88, 0)); // sella
-  g.add(box(0.05, 0.05, 0.44, mat(0x333a48), 0.46, 0.95, 0)); // manubrio
-  // cestino
-  g.add(box(0.34, 0.26, 0.3, mat(0x8a6a42), 0.62, 0.72, 0));
-  return g;
-}
-function buildHeroCorner() {
-  const g = new THREE.Group();
-  // palazzo d'angolo rosso centrale
-  const red = mat(0x8f2f2a, { roughness: 0.8 });
-  const main = box(6.4, 10.5, 2.6, red, 0, 5.25, 0);
-  g.add(main);
-  g.add(box(6.7, 0.35, 2.9, mat(0x5e1f1c), 0, 10.65, 0));
-  // cartelloni anime in alto
-  const bb1 = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.95),
-    new THREE.MeshBasicMaterial({ map: billboardTexture('#3a5fbf', '#e84a8f', 'AKIBA IDOL') }));
-  bb1.position.set(-1.55, 9.35, 1.34); g.add(bb1);
-  const bb2 = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.95),
-    new THREE.MeshBasicMaterial({ map: billboardTexture('#1e7f86', '#7fd4ff', 'RETRO GAME') }));
-  bb2.position.set(1.7, 9.35, 1.34); g.add(bb2);
-  const bb3 = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.6),
-    new THREE.MeshBasicMaterial({ map: billboardTexture('#7a2e8f', '#e8734a', 'MAID LIVE') }));
-  bb3.position.set(-1.85, 7.35, 1.34); g.add(bb3);
-  // due CRT giganti impilati (icona del livello originale)
-  const crt1 = makeCRT(2.15, 1.6); crt1.position.set(1.55, 7.9, 1.35); g.add(crt1);
-  const crt2 = makeCRT(2.15, 1.6); crt2.position.set(1.55, 6.25, 1.35); g.add(crt2);
-  // insegne negozio
-  const sign1 = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.72),
-    new THREE.MeshBasicMaterial({ map: signTexture('CLUB AKIBA', '#7a0d16', '#ffffff') }));
-  sign1.position.set(-1.55, 4.55, 1.34); g.add(sign1);
-  const sign2 = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.72),
-    new THREE.MeshBasicMaterial({ map: signTexture('AKIBA', '#101c3e', '#38d6ff') }));
-  sign2.position.set(1.7, 4.55, 1.34); g.add(sign2);
-  blinkingSigns.push(sign2.material);
-  // vetrine piano terra + tende
-  [-1.55, 1.7].forEach((x, i) => {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.1),
-      new THREE.MeshBasicMaterial({ map: shopWindowTexture(i ? '#f2d8a0' : '#ffd9c2') }));
-    win.position.set(x, 2.15, 1.34); g.add(win);
-    g.add(box(3.0, 0.14, 0.85, mat(i ? 0x2456a8 : 0xb81c24), x, 3.35, 1.62));
-    g.add(box(0.95, 2.1, 0.08, mat(0x2a2e38), x + (i ? 1.55 : -1.55), 2.15, 1.34));
-  });
-  // schermi LED piccoli
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.15),
-    new THREE.MeshBasicMaterial({ map: signTexture('GAME', '#04222e', '#51ff8a') }));
-  led.position.set(-1.85, 5.85, 1.34); g.add(led);
-  g.position.set(0, 0, -7.4);
-  stage.add(g);
-
-  // palazzi laterali con negozi: RADIO a sinistra, ELECTRONICS/GAME a destra
-  const sideShop = (x, z, ry, sign, bg, fg, awning) => {
-    const s = new THREE.Group();
-    s.add(box(4.6, 7.6, 2.4, mat(0x4a3a44, { roughness: 0.85 }), 0, 3.8, 0));
-    const tex = buildingTexture('#3c3040', '#ffd98a');
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.4),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
-    face.position.set(0, 5.5, 1.22); s.add(face);
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.8),
-      new THREE.MeshBasicMaterial({ map: signTexture(sign, bg, fg) }));
-    sg.position.set(0, 3.15, 1.24); s.add(sg);
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 2.0),
-      new THREE.MeshBasicMaterial({ map: shopWindowTexture('#f7e3b0') }));
-    win.position.set(0, 1.65, 1.24); s.add(win);
-    s.add(box(4.2, 0.14, 0.9, mat(awning), 0, 2.78, 1.55));
-    s.position.set(x, 0, z); s.rotation.y = ry;
-    stage.add(s);
-  };
-  sideShop(-8.6, -6.4, 0.32, 'RADIO', '#e8b13c', '#40260a', 0x1e7f5e);
-  sideShop(8.6, -6.4, -0.32, 'ELECTRONICS', '#0d2c5e', '#bfe9ff', 0xb81c24);
-  sideShop(-12.6, -5.2, 0.55, 'MAID CAFE', '#5e1038', '#ffb3d9', 0xe84a8f);
-  sideShop(12.6, -5.2, -0.55, 'GAME', '#7a0d16', '#ffffff', 0x2456a8);
-
-  // fila di gacha davanti al palazzo centrale
-  const gachaColors = [0xe84a6e, 0x3a7bd5, 0xe8b13c, 0x51c878, 0x9b5de5, 0xe8734a];
-  gachaColors.forEach((col, i) => {
-    const m = makeGacha(col);
-    m.position.set(-1.45 + i * 0.58, 0, -5.55);
-    stage.add(m);
-  });
-  // scatole di cartone + bici + bancarella
-  const cardboard = mat(0xb08a58, { roughness: 0.95 });
-  [[4.6, 0.32, -4.9, 0.65], [5.3, 0.32, -5.0, 0.65], [4.95, 0.92, -4.95, 0.55], [5.75, 0.26, -4.7, 0.52]].forEach(([x, y, z, s]) => {
-    const b = box(s, s * 0.92, s, cardboard, x, y, z);
-    b.rotation.y = Math.random() * 0.5;
-    stage.add(b);
-  });
-  const bike = makeBicycle();
-  bike.position.set(6.7, 0, -4.55); bike.rotation.y = -0.25;
-  stage.add(bike);
-  const stall = new THREE.Group();
-  stall.add(box(1.7, 1.05, 0.9, mat(0x7a5230), 0, 0.55, 0));
-  stall.add(box(1.9, 0.1, 1.15, mat(0xe8734a), 0, 1.78, 0));
-  [-0.8, 0.8].forEach((x) => stall.add(box(0.08, 1.8, 0.08, mat(0x4a3421), x, 0.9, 0.42)));
-  const stallWin = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.72),
-    new THREE.MeshBasicMaterial({ map: shopWindowTexture('#ffe0b0') }));
-  stallWin.position.set(0, 0.72, 0.47); stall.add(stallWin);
-  [-0.55, 0, 0.55].forEach((x) => {
-    const lantern = sphere(0.13, new THREE.MeshBasicMaterial({ color: 0xffb35c }), x, 1.58, 0.5, 1, 1.25, 1);
-    lantern.castShadow = false; stall.add(lantern);
-  });
-  stall.position.set(-6.9, 0, -4.7); stall.rotation.y = 0.3;
-  stage.add(stall);
-
-  // pali della luce + fili catenaria
-  const poleMat = mat(0x3c3630);
-  const poleTops = [];
-  [-9.5, -3.2, 3.4, 9.8].forEach((x) => {
-    stage.add(box(0.16, 6.4, 0.16, poleMat, x, 3.2, -5.9));
-    stage.add(box(1.5, 0.12, 0.12, poleMat, x, 6.05, -5.9));
-    stage.add(box(1.1, 0.1, 0.1, poleMat, x, 5.55, -5.9));
-    poleTops.push(new THREE.Vector3(x, 6.1, -5.9));
-  });
-  const wireMat = new THREE.LineBasicMaterial({ color: 0x14161e, transparent: true, opacity: 0.85 });
-  for (let i = 0; i < poleTops.length - 1; i++) {
-    [-0.6, 0, 0.6].forEach((off) => {
-      const a = poleTops[i].clone(); a.x += off;
-      const b = poleTops[i + 1].clone(); b.x += off;
-      const pts = [];
-      for (let t = 0; t <= 20; t++) {
-        const p = a.clone().lerp(b, t / 20);
-        p.y -= Math.sin((t / 20) * Math.PI) * 0.55;
-        pts.push(p);
-      }
-      stage.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
-    });
-  }
+  m.position.set(x, y, z);
+  m.rotation.y = ry;
+  // cornice scura dietro
+  const frame = box(w + 0.12, h + 0.12, 0.08, mat(0x1a1c26), x, y, z - 0.05);
+  frame.rotation.y = ry;
+  stage.add(frame);
+  stage.add(m);
+  return m;
 }
 
 function buildStage() {
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(46, 20),
+    new THREE.PlaneGeometry(52, 64),
     new THREE.MeshStandardMaterial({ map: streetTexture, roughness: 0.42, metalness: 0.12 })
   );
+  streetTexture.repeat.set(1, 3);
   ground.rotation.x = -Math.PI / 2;
+  ground.position.z = -14;
   ground.receiveShadow = true;
   stage.add(ground);
 
-  // cielo al tramonto come nel livello originale: viola -> arancio
+  // cielo al tramonto
   const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(120, 42),
+    new THREE.PlaneGeometry(150, 52),
     new THREE.MeshBasicMaterial({ map: canvasTexture(64, 512, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, '#1c2450');
@@ -438,69 +331,53 @@ function buildStage() {
       g.fillStyle = grad; g.fillRect(0, 0, w, h);
     }), fog: false })
   );
-  sky.position.set(0, 13, -34);
+  sky.position.set(0, 15, -46);
   stage.add(sky);
-  buildHeroCorner();
 
-  // stelle + luna
   const starGeo = new THREE.BufferGeometry();
   const pts = [];
-  for (let i = 0; i < 500; i++) pts.push((Math.random() - 0.5) * 90, 9 + Math.random() * 24, -26 - Math.random() * 12);
+  for (let i = 0; i < 420; i++) pts.push((Math.random() - 0.5) * 110, 12 + Math.random() * 26, -42 - Math.random() * 6);
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  stage.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.09 })));
-  const moonMesh = sphere(1.15, new THREE.MeshBasicMaterial({ color: 0xf4f7ff }), 13.5, 11.5, -24);
-  moonMesh.castShadow = false;
-  stage.add(moonMesh);
+  stage.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.09, fog: false })));
 
-  // palazzi sul retro
-  const palettes = [
-    ['#1b2340', '#ffd98a'], ['#2a1e3e', '#9fe8ff'], ['#16283a', '#ffb3d9'],
-    ['#33231f', '#ffe9a8'], ['#1e2e26', '#b8ffd8'], ['#261a38', '#ffc4a3'],
-  ];
+  // città vera OSM vestita
+  loadOSMCity().catch((e) => console.error(e));
+
+  // decal dettagliati sulle facciate verso la strada
+  decalPlane('billboard-idol.jpg', 3.4, 1.96, -5.6, 6.4, -15.5, 0.18);
+  decalPlane('billboard-anime.jpg', 3.2, 2.1, -5.7, 4.1, -15.4, 0.18);
+  decalPlane('crt-stack.jpg', 1.9, 2.74, -1.9, 4.6, -16.2, 0.05);
+  decalPlane('club-akiba.jpg', 3.5, 1.03, -5.5, 2.35, -15.3, 0.18);
+  decalPlane('billboard-globe.jpg', 3.0, 2.1, 2.2, 6.6, -16.4, -0.08);
+  decalPlane('maid-cafe.jpg', 1.5, 1.43, 5.4, 3.4, -15.6, -0.2);
+  decalPlane('game-sign.jpg', 2.2, 1.18, 6.2, 2.2, -15.2, -0.22);
+
+  // insegne neon verticali ai lati dell'avenue
   const signs = [
-    ['AKIBA', '#160a2e', '#ff2e88'], ['GAME', '#041c2e', '#18c8ff'],
-    ['RAMEN', '#2e0a04', '#ffb35c'], ['MAID CAFE', '#2e0420', '#ff7ac2'],
-    ['RETRO', '#0a2e14', '#51ff8a'], ['SOLID', '#04122e', '#38d6ff'],
-    ['アニメ', '#1c0430', '#c89bff'], ['電気街', '#2e2404', '#ffd83d'],
+    ['アニメ', '#1c0430', '#c89bff', -7.6, 4.6, -14.5, 0.3],
+    ['電気街', '#2e2404', '#ffd83d', 7.8, 4.8, -14.8, -0.3],
+    ['MAID', '#2e0420', '#ff7ac2', -8.8, 3.6, -17, 0.42],
+    ['GAME', '#041c2e', '#18c8ff', 9.0, 3.8, -17.2, -0.42],
+    ['RETRO', '#0a2e14', '#51ff8a', -4.2, 5.6, -18.5, 0.12],
+    ['SOLID', '#04122e', '#38d6ff', 4.4, 5.8, -18.8, -0.12],
   ];
-  let sx = -19;
-  let si = 0;
-  while (sx < 19) {
-    const bw = 3.4 + Math.random() * 2.4;
-    const bh = 6.5 + Math.random() * 7.5;
-    const [base, lit] = palettes[si % palettes.length];
-    const tex = buildingTexture(base, lit);
-    const b = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, bh, 3),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 })
-    );
-    b.position.set(sx + bw / 2, bh / 2, -8.6 - Math.random() * 1.6);
-    b.receiveShadow = true;
-    stage.add(b);
-    // insegna neon
-    const [text, bg, fg] = signs[si % signs.length];
-    const vertical = si % 3 === 1;
-    const signMat = new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg, vertical) });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(vertical ? 0.85 : Math.min(bw - 0.4, 3.6), vertical ? 3.4 : 0.9), signMat);
-    sign.position.set(sx + bw / 2, vertical ? 3.6 : Math.min(bh - 0.8, 5.6), b.position.z + 1.56);
+  signs.forEach(([text, bg, fg, x, y, z, ry]) => {
+    const m = new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg, true) });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 3.4), m);
+    sign.position.set(x, y, z);
+    sign.rotation.y = ry;
     stage.add(sign);
-    if (si % 4 === 2) blinkingSigns.push(signMat);
-    // tetto: antenna / serbatoio
-    if (si % 2 === 0) stage.add(box(0.08, 1.6, 0.08, mat(0x39415a), sx + bw / 2, bh + 0.8, b.position.z));
-    sx += bw + 0.35;
-    si++;
-  }
+    blinkingSigns.push(m);
+  });
 
-  // ponte ferroviario + treno Yamanote
-  const steel = mat(0x3c465e, { metalness: 0.45, roughness: 0.45 });
-  const deck = box(48, 0.35, 2.5, steel, 0, 5.05, -4.6);
-  stage.add(deck);
-  stage.add(box(48, 0.5, 0.14, steel, 0, 5.55, -3.42));
-  stage.add(box(48, 0.5, 0.14, steel, 0, 5.55, -5.78));
-  for (const x of [-15, -9, -3, 3, 9, 15]) { // niente pilone centrale davanti a gacha e lottatori
-    stage.add(box(0.55, 5.05, 0.55, steel, x, 2.52, -3.75));
-    stage.add(box(0.55, 5.05, 0.55, steel, x, 2.52, -5.45));
-    stage.add(box(0.4, 0.4, 2.2, steel, x, 4.75, -4.6));
+  // ponte ferroviario + treno Yamanote animato dietro i lottatori
+  const steel = mat(0x3f6b4a, { metalness: 0.45, roughness: 0.45 });
+  stage.add(box(56, 0.35, 2.4, steel, 0, 4.35, -19));
+  stage.add(box(56, 0.45, 0.14, steel, 0, 4.85, -17.9));
+  stage.add(box(56, 0.45, 0.14, steel, 0, 4.85, -20.1));
+  for (const x of [-15, -9, -3, 3, 9, 15]) {
+    stage.add(box(0.5, 4.35, 0.5, steel, x, 2.17, -18.2));
+    stage.add(box(0.5, 4.35, 0.5, steel, x, 2.17, -19.8));
   }
   const makeTrain = (z, dir) => {
     const t = new THREE.Group();
@@ -518,81 +395,23 @@ function buildStage() {
         t.add(win);
       }
     }
-    t.position.set(dir > 0 ? -30 : 30, 6.05, z);
+    t.position.set(dir > 0 ? -34 : 34, 5.35, z);
     stage.add(t);
     return t;
   };
-  train = makeTrain(-4.05, 1);
-  train2 = makeTrain(-5.2, -1);
+  train = makeTrain(-18.45, 1);
+  train2 = makeTrain(-19.6, -1);
 
-  // distributori luminosi, lampioni, coni
-  [-8.6, 8.6].forEach((x, i) => {
-    const vm = box(0.95, 1.9, 0.65, mat(i ? 0x1848b8 : 0xc81828, { emissive: i ? 0x0a2a66 : 0x660a12, emissiveIntensity: 0.8 }), x, 0.95, -2.9);
-    stage.add(vm);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.25), new THREE.MeshBasicMaterial({ color: 0xbdf1ff }));
-    glass.position.set(x, 1.08, -2.56);
-    stage.add(glass);
-  });
-  for (const x of [-12, -6.5, 6.5, 12]) { // niente lampione centrale davanti ai lottatori
-    stage.add(box(0.09, 3.4, 0.09, steel, x, 1.7, 3.15));
-    const lamp = sphere(0.17, new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), x, 3.48, 3.15);
+  // lampioni ai bordi, niente centrale
+  for (const x of [-8.5, 8.5]) {
+    stage.add(box(0.09, 3.4, 0.09, steel, x, 1.7, 2.8));
+    const lamp = sphere(0.17, new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), x, 3.48, 2.8);
     lamp.castShadow = false;
     stage.add(lamp);
   }
-  [-5.4, 5.9].forEach((x) => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.62, 18), mat(0xff6a1a));
-    cone.position.set(x, 0.31, 2.45); cone.castShadow = true;
-    stage.add(cone);
-    stage.add(box(0.55, 0.06, 0.55, mat(0xe85a10), x, 0.03, 2.45));
-  });
-
-  // maid NPC sul marciapiede
-  const maidSpots = [[-7.1, -2.8], [-5.6, -3.0], [-4.1, -2.8], [4.1, -2.8], [5.6, -3.0], [7.1, -2.8]]; // 3 per lato, come nel livello originale
-  maidSpots.forEach(([x, z], i) => {
-    const m = buildMaid(i);
-    m.position.set(x, 0, z);
-    m.rotation.y = x < 0 ? 0.5 : -0.5;
-    stage.add(m);
-    maids.push({ group: m, arm: m.userData.arm, phase: i * 1.7 });
-  });
 }
 
-function buildMaid(i) {
-  const g = new THREE.Group();
-  const dressColors = [0x1a1a2e, 0x5c1030, 0x10304e, 0x2e1450];
-  const dress = mat(dressColors[i % dressColors.length]);
-  const white = mat(0xf6f2ea);
-  const skin = mat(0xf0b48c);
-  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 20), dress);
-  skirt.position.y = 0.52; skirt.castShadow = true; g.add(skirt);
-  g.add(capsule(0.21, 0.34, dress, 0, 1.08, 0));
-  const apron = box(0.34, 0.5, 0.05, white, 0, 0.88, 0.2); g.add(apron);
-  g.add(sphere(0.24, skin, 0, 1.58, 0));
-  const hairColors = [0x2a1a20, 0xd95f8f, 0x3a5fbf, 0xe8b13c, 0x7a3a8f, 0x2e7f86];
-  g.add(sphere(0.26, mat(hairColors[i % hairColors.length]), 0, 1.66, -0.05, 1, 0.92, 1)); // capelli colorati
-  [-0.3, 0.3].forEach((x) => g.add(capsule(0.08, 0.3, mat(hairColors[i % hairColors.length]), x, 1.34, -0.04))); // codini
-  const bow = sphere(0.09, mat(0xe84a6e), 0, 1.86, 0.1, 1.6, 0.7, 0.7); g.add(bow);
-  g.add(sphere(0.235, skin, 0, 1.57, 0.045)); // viso
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 20, Math.PI), white);
-  band.position.set(0, 1.74, 0.02); g.add(band);
-  const armL = new THREE.Group(); armL.position.set(-0.27, 1.28, 0);
-  armL.add(capsule(0.07, 0.34, skin, 0, -0.24, 0)); armL.rotation.z = 0.35; g.add(armL);
-  const armR = new THREE.Group(); armR.position.set(0.27, 1.28, 0);
-  armR.add(capsule(0.07, 0.34, skin, 0, -0.24, 0)); armR.rotation.z = -2.5; g.add(armR);
-  g.add(capsule(0.08, 0.3, white, -0.13, 0.22, 0));
-  g.add(capsule(0.08, 0.3, white, 0.13, 0.22, 0));
-  if (i % 3 === 0) {
-    // cartello promozionale tenuto in mano
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.44),
-      new THREE.MeshBasicMaterial({ map: signTexture('MAID CAFE', '#5e1038', '#ffb3d9'), side: THREE.DoubleSide }));
-    board.position.set(-0.45, 1.05, 0.28); board.rotation.y = 0.35;
-    g.add(board);
-  }
-  g.userData.arm = armR;
-  return g;
-}
 
-/* ---------- modello lottatore 3D ---------- */
 /* Modelli ricreati da zero ispirandosi alle sprite di Akiba Brawlers:
    stessi tratti distintivi (abiti, capelli, accessori), geometria 3D originale. */
 function teePrintTexture(kind) {
@@ -1488,7 +1307,7 @@ makeDemo();
 setScreen('title');
 $('loading').classList.add('hidden');
 window.__solidReady = true;
-window.__solid = { game, CHARACTERS, startMatch, version: '1.1.1' };
+window.__solid = { game, CHARACTERS, startMatch, version: '1.2.0' };
 
 const clock = new THREE.Clock();
 let elapsed = 0;
@@ -1503,7 +1322,7 @@ function animate() {
   // insegne che lampeggiano piano
   blinkingSigns.forEach((m, i) => { m.color.setScalar(0.72 + 0.28 * Math.sin(elapsed * 2.4 + i * 2)); });
   // i due CRT giganti cambiano canale piano, come nel livello originale
-  crtScreens.forEach((m, i) => {
+  (window.__crtScreens || []).forEach((m, i) => {
     const ch = Math.floor(elapsed / 2.6 + i * 1.7) % 4;
     m.color.setHex([0xbfe3ea, 0x9fd8c8, 0xf2d8e8, 0xc8d4f2][ch]);
   });

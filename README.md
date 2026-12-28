@@ -11,16 +11,15 @@ proceduralmente.
 
 ▶ **Gioca ora:** https://sciascillo.github.io/akiba-brawlers-solid/
 
-## Cosa c'è nella v1.1.1 — asset ricreati da zero
+## Cosa c'è nella v1.2.0 — Akihabara vera OpenStreetMap vestita
 
-- **Stage unico: Akihabara 3D ricreata dal livello originale** — cielo al
-  tramonto viola/arancio, palazzo d'angolo rosso con cartelloni anime
-  originali, **due CRT giganti impilati** che cambiano canale, insegne
-  CLUB AKIBA / AKIBA / GAME / MAID CAFE / RADIO / ELECTRONICS, vetrine con
-  tende, fila di distributori gacha, scatole di cartone, bicicletta,
-  bancarella con lanterne, pali della luce con fili, ponte ferroviario con
-  treni Yamanote animati, 6 maid NPC (3 per lato, capelli colorati,
-  cartelli MAID CAFE) che salutano sul marciapiede.
+- **Stage unico: Akihabara vera** — scheletro 3D OpenStreetMap fornito da
+  Francesco (impronte e altezze reali dei palazzi, strade e ferrovia,
+  ritagliato a 175 m dal centro) vestito con facciate shader (finestre
+  illuminate, vetrine al piano terra, bordi neon), decal dettagliati
+  (cartelloni anime, CRT impilati, CLUB AKIBA, MAID CAFE, GAME), insegne
+  neon verticali, ponte con treni Yamanote animati e cielo al tramonto.
+  Dati città © OpenStreetMap contributors, licenza ODbL.
 - **5 lottatori 3D ricreati dalle sprite** — sciascillo (blazer blu aperto,
   t-shirt bianca, guanti senza dita), Bass (capelli lunghi, maglia verde col
   logo, fasce bianche), Zechs (calvo, barba, maglia stampata, guanti rossi,
